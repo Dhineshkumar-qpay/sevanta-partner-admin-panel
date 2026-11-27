@@ -1,0 +1,615 @@
+import React, { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  XCircle,
+  Ban,
+  Edit3,
+  Star,
+  Phone,
+  Mail,
+  MapPin,
+  FileCheck2,
+  Bike,
+  Clock,
+  TrendingUp,
+  Wallet,
+  Calendar,
+  Landmark,
+  ShieldCheck,
+} from 'lucide-react';
+import AdminLayout from '../../layouts/AdminLayout';
+import StatusBadge from '../../components/StatusBadge';
+import ConfirmationDialog from '../../components/ConfirmationDialog';
+import Modal from '../../components/Modal';
+import { useApp } from '../../context/AppContext';
+import { formatCurrency, formatDate, maskAccountNumber } from '../../utils/formatters';
+
+const TABS = [
+  'Overview',
+  'Personal Information',
+  'Documents & Verification',
+  'Vehicle Details',
+  'Delivery History',
+  'Earnings History',
+  'Ratings & Reviews',
+];
+
+export default function PartnerDetailsPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { partners, updatePartner, orders } = useApp();
+
+  const partner = partners.find((p) => p.id === id);
+  const [activeTab, setActiveTab] = useState('Overview');
+  const [confirmAction, setConfirmAction] = useState(null);
+  const [editOpen, setEditOpen] = useState(false);
+  const [editForm, setEditForm] = useState({
+    name: partner?.name || '',
+    phone: partner?.phone || '',
+    zone: partner?.zone || '',
+    vehicleNumber: partner?.vehicleNumber || '',
+  });
+
+  if (!partner) {
+    return (
+      <AdminLayout
+        title="Partner Not Found"
+        breadcrumbs={[
+          { label: 'Delivery Partners', to: '/partners' },
+          { label: id },
+        ]}
+      >
+        <div className="bg-white border border-[#E5E8F0] rounded-2xl p-10 text-center shadow-xs">
+          <p className="text-sm text-[#64748B]">
+            Delivery partner <strong>{id}</strong> could not be found.
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate('/partners')}
+            className="mt-4 px-4 py-2 text-xs font-semibold bg-[#38479F] text-white rounded-xl hover:bg-[#2E3B87] cursor-pointer"
+          >
+            Back to Partners
+          </button>
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  const partnerOrders = orders.filter((o) => o.partnerId === partner.id);
+
+  const handleSaveEdit = (e) => {
+    e.preventDefault();
+    updatePartner(partner.id, editForm, 'Partner details updated');
+    setEditOpen(false);
+  };
+
+  return (
+    <AdminLayout
+      title={partner.name}
+      breadcrumbs={[
+        { label: 'Delivery Partners', to: '/partners' },
+        { label: partner.id },
+      ]}
+    >
+      <div className="space-y-5">
+        {/* Top Action Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => navigate('/partners')}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-[#E5E8F0] text-xs font-semibold text-[#64748B] hover:text-[#15192C] hover:border-[#CBD5E1] shadow-2xs transition-all cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back to Partners
+          </button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {partner.verificationStatus !== 'Verified' && (
+              <button
+                type="button"
+                onClick={() =>
+                  setConfirmAction({
+                    title: 'Approve Delivery Partner',
+                    message: `Approve KYC & documents for ${partner.name}?`,
+                    variant: 'success',
+                    confirmText: 'Approve Partner',
+                    onConfirm: () =>
+                      updatePartner(
+                        partner.id,
+                        { verificationStatus: 'Verified', accountStatus: 'Active' },
+                        `${partner.name} approved & verified`
+                      ),
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#16A36A] text-white rounded-xl hover:bg-[#128A59] shadow-xs transition-all cursor-pointer"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Approve Partner
+              </button>
+            )}
+            {partner.verificationStatus === 'Pending' && (
+              <button
+                type="button"
+                onClick={() =>
+                  setConfirmAction({
+                    title: 'Reject Partner Application',
+                    message: `Reject verification for ${partner.name}?`,
+                    variant: 'danger',
+                    confirmText: 'Reject',
+                    onConfirm: () =>
+                      updatePartner(
+                        partner.id,
+                        { verificationStatus: 'Rejected' },
+                        `${partner.name} marked as Rejected`
+                      ),
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#DC4C4C] text-white rounded-xl hover:bg-[#C13B3B] shadow-xs transition-all cursor-pointer"
+              >
+                <XCircle className="w-3.5 h-3.5" />
+                Reject
+              </button>
+            )}
+            {partner.accountStatus === 'Active' ? (
+              <button
+                type="button"
+                onClick={() =>
+                  setConfirmAction({
+                    title: 'Suspend Partner',
+                    message: `Suspend ${partner.name} from accepting new deliveries?`,
+                    variant: 'danger',
+                    confirmText: 'Suspend',
+                    onConfirm: () =>
+                      updatePartner(
+                        partner.id,
+                        { accountStatus: 'Suspended', onlineStatus: 'Offline' },
+                        `${partner.name} suspended`
+                      ),
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border border-[#DC4C4C]/30 text-[#DC4C4C] bg-white rounded-xl hover:bg-[#DC4C4C]/5 transition-all cursor-pointer"
+              >
+                <Ban className="w-3.5 h-3.5" />
+                Suspend
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() =>
+                  updatePartner(
+                    partner.id,
+                    { accountStatus: 'Active' },
+                    `${partner.name} activated`
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold bg-[#38479F] text-white rounded-xl hover:bg-[#2E3B87] cursor-pointer"
+              >
+                Activate Partner
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setEditForm({
+                  name: partner.name,
+                  phone: partner.phone,
+                  zone: partner.zone,
+                  vehicleNumber: partner.vehicleNumber,
+                });
+                setEditOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold border border-[#E5E8F0] bg-white text-[#15192C] rounded-xl hover:bg-[#F8FAFC] shadow-2xs transition-all cursor-pointer"
+            >
+              <Edit3 className="w-3.5 h-3.5 text-[#38479F]" />
+              Edit Details
+            </button>
+          </div>
+        </div>
+
+        {/* Pearl-Glass Profile Hero Card */}
+        <div className="relative overflow-hidden bg-gradient-to-br from-white via-[#F8FAFF] to-[#EEF2FF] border border-[#E5E8F0] rounded-2xl p-6 shadow-[0_4px_20px_-4px_rgba(56,71,159,0.08)]">
+          <div
+            className="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full bg-[#38479F]/[0.07] blur-3xl"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute -bottom-16 left-10 w-56 h-56 rounded-full bg-[#F16E1C]/[0.07] blur-3xl"
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="flex items-start sm:items-center gap-4">
+              <div className="relative shrink-0">
+                <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#38479F] to-[#243075] text-white text-xl font-extrabold font-display flex items-center justify-center shadow-[0_8px_20px_rgba(56,71,159,0.28)]">
+                  {partner.avatar}
+                </div>
+                <span
+                  className={`absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white ${
+                    partner.onlineStatus === 'Online'
+                      ? 'bg-[#16A36A]'
+                      : 'bg-[#94A3B8]'
+                  }`}
+                />
+              </div>
+
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-xl font-extrabold text-[#15192C] font-display tracking-tight">
+                    {partner.name}
+                  </h2>
+                  <span className="px-2 py-0.5 rounded-lg bg-[#38479F]/10 text-[#38479F] text-[11px] font-bold">
+                    {partner.id}
+                  </span>
+                  <StatusBadge status={partner.verificationStatus} />
+                  <StatusBadge status={partner.onlineStatus} showDot />
+                  <StatusBadge status={partner.accountStatus} />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mt-2 text-xs text-[#64748B]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 text-[#38479F]" />
+                    {partner.phone}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Mail className="w-3.5 h-3.5 text-[#F16E1C]" />
+                    {partner.email}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[#16A36A]" />
+                    {partner.zone}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div className="px-4 py-3 rounded-xl bg-white/85 backdrop-blur-md border border-[#E5E8F0] shadow-2xs text-center">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                  Deliveries
+                </p>
+                <p className="text-lg font-extrabold text-[#15192C] font-display tabular-nums mt-0.5">
+                  {partner.totalDeliveries}
+                </p>
+              </div>
+              <div className="px-4 py-3 rounded-xl bg-white/85 backdrop-blur-md border border-[#E5E8F0] shadow-2xs text-center">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                  Rating
+                </p>
+                <p className="text-lg font-extrabold text-[#15192C] font-display tabular-nums mt-0.5 inline-flex items-center gap-1">
+                  <Star className="w-4 h-4 fill-[#E7A23B] text-[#E7A23B]" />
+                  {partner.rating}
+                </p>
+              </div>
+              <div className="px-4 py-3 rounded-xl bg-white/85 backdrop-blur-md border border-[#E5E8F0] shadow-2xs text-center">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                  Total Earned
+                </p>
+                <p className="text-lg font-extrabold text-[#16A36A] font-display tabular-nums mt-0.5">
+                  {formatCurrency(partner.earningsTotal)}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Segmented Pill Tabs */}
+        <div className="bg-white border border-[#E5E8F0] rounded-2xl p-1.5 shadow-2xs flex overflow-x-auto gap-1">
+          {TABS.map((tab) => {
+            const active = activeTab === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setActiveTab(tab)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                  active
+                    ? 'bg-[#38479F] text-white shadow-[0_4px_12px_rgba(56,71,159,0.28)]'
+                    : 'text-[#64748B] hover:text-[#15192C] hover:bg-[#F8FAFC]'
+                }`}
+              >
+                {tab}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Tab Content Card */}
+        <div className="bg-white border border-[#E5E8F0] rounded-2xl p-6 shadow-[0_2px_8px_rgba(15,23,42,0.03),0_14px_32px_-10px_rgba(15,23,42,0.06)]">
+          {activeTab === 'Overview' && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="p-5 rounded-2xl bg-gradient-to-br from-[#F3FBF7] to-white border border-[#E5E8F0] flex items-center justify-between">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                    On-Time Delivery Rate
+                  </p>
+                  <p className="text-2xl font-extrabold text-[#16A36A] mt-1 font-display tabular-nums">
+                    {partner.onTimeRate}
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
+                  <Clock className="w-5 h-5" />
+                </div>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-gradient-to-br from-[#F8FAFF] to-white border border-[#E5E8F0] flex items-center justify-between">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                    Order Acceptance Rate
+                  </p>
+                  <p className="text-2xl font-extrabold text-[#38479F] mt-1 font-display tabular-nums">
+                    {partner.acceptanceRate}
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-[#38479F]/10 text-[#38479F] flex items-center justify-center">
+                  <TrendingUp className="w-5 h-5" />
+                </div>
+              </div>
+
+              <div className="p-5 rounded-2xl bg-gradient-to-br from-[#FFF9F5] to-white border border-[#E5E8F0] flex items-center justify-between">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                    This Month Earnings
+                  </p>
+                  <p className="text-2xl font-extrabold text-[#15192C] mt-1 font-display tabular-nums">
+                    {formatCurrency(partner.earningsMonth)}
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-xl bg-[#F16E1C]/10 text-[#F16E1C] flex items-center justify-center">
+                  <Wallet className="w-5 h-5" />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'Personal Information' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+              {[
+                { label: 'Partner ID', value: partner.id, icon: ShieldCheck },
+                { label: 'Full Name', value: partner.name, icon: CheckCircle2 },
+                { label: 'Mobile Number', value: partner.phone, icon: Phone },
+                {
+                  label: 'City & Zone',
+                  value: `${partner.city} — ${partner.zone}`,
+                  icon: MapPin,
+                },
+                {
+                  label: 'Bank Account',
+                  value: `${maskAccountNumber(partner.bankAccount)} (${partner.ifsc})`,
+                  icon: Landmark,
+                },
+                {
+                  label: 'Joined Date',
+                  value: formatDate(partner.registrationDate),
+                  icon: Calendar,
+                },
+              ].map((item) => {
+                const ItemIcon = item.icon;
+                return (
+                  <div
+                    key={item.label}
+                    className="p-4 rounded-xl bg-[#F8FAFC] border border-[#E5E8F0] flex items-start gap-3"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-white border border-[#E5E8F0] text-[#38479F] flex items-center justify-center shrink-0">
+                      <ItemIcon className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <p className="text-[#64748B] font-medium">{item.label}</p>
+                      <p className="font-bold text-[#15192C] mt-0.5">
+                        {item.value}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {activeTab === 'Documents & Verification' && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {[
+                { title: 'Aadhaar Card', number: partner.aadhaar || 'XXXX-XXXX-4521' },
+                { title: 'PAN Card', number: partner.pan || 'ABCDE1234F' },
+                { title: 'Driving License', number: partner.dlNumber || 'KA01-2020001234' },
+              ].map((doc) => (
+                <div
+                  key={doc.title}
+                  className="p-4 rounded-2xl border border-[#E5E8F0] bg-[#F8FAFC] space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#15192C] inline-flex items-center gap-1.5">
+                      <FileCheck2 className="w-4 h-4 text-[#38479F]" />
+                      {doc.title}
+                    </span>
+                    <StatusBadge status={partner.verificationStatus} />
+                  </div>
+                  <p className="text-xs text-[#64748B] font-mono">
+                    ID: {doc.number}
+                  </p>
+                  <div className="h-28 rounded-xl border border-dashed border-[#CBD5E1] bg-white flex items-center justify-center text-[11px] text-[#64748B]">
+                    Document Scan Preview Placeholder
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {activeTab === 'Vehicle Details' && (
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 text-xs">
+              <div className="w-12 h-12 rounded-2xl bg-[#38479F]/10 text-[#38479F] flex items-center justify-center shrink-0">
+                <Bike className="w-6 h-6" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1 w-full">
+                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E5E8F0]">
+                  <p className="text-[#64748B]">Vehicle Type</p>
+                  <p className="font-bold text-[#15192C] mt-1">
+                    {partner.vehicleType}
+                  </p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E5E8F0]">
+                  <p className="text-[#64748B]">Model</p>
+                  <p className="font-bold text-[#15192C] mt-1">
+                    {partner.vehicleModel || 'Standard Fleet'}
+                  </p>
+                </div>
+                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E5E8F0]">
+                  <p className="text-[#64748B]">Registration Number</p>
+                  <p className="font-bold text-[#15192C] font-mono mt-1">
+                    {partner.vehicleNumber}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'Delivery History' && (
+            <div className="space-y-3">
+              {partnerOrders.length === 0 ? (
+                <p className="text-xs text-[#64748B]">No recent orders recorded.</p>
+              ) : (
+                partnerOrders.map((o) => (
+                  <div
+                    key={o.id}
+                    className="flex flex-wrap items-center justify-between gap-2 p-4 rounded-xl border border-[#E5E8F0] bg-[#F8FAFC]/60 hover:bg-white transition-colors text-xs"
+                  >
+                    <div>
+                      <p className="font-bold text-[#38479F]">#{o.id}</p>
+                      <p className="text-[#64748B] mt-0.5">
+                        {o.sellerName} → {o.customerName}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-bold tabular-nums text-[#15192C]">
+                        {formatCurrency(o.amount)}
+                      </span>
+                      <StatusBadge status={o.status} showDot />
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {activeTab === 'Earnings History' && (
+            <div className="space-y-3 text-xs">
+              <div className="flex items-center justify-between p-4 rounded-xl bg-[#F8FAFC] border border-[#E5E8F0]">
+                <span className="font-semibold text-[#15192C]">
+                  Week 4 Settlement (Nov 2026)
+                </span>
+                <span className="font-extrabold text-[#16A36A] tabular-nums">
+                  {formatCurrency(12400)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between p-4 rounded-xl bg-[#F8FAFC] border border-[#E5E8F0]">
+                <span className="font-semibold text-[#15192C]">
+                  Week 3 Settlement (Nov 2026)
+                </span>
+                <span className="font-extrabold text-[#16A36A] tabular-nums">
+                  {formatCurrency(11250)}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'Ratings & Reviews' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="p-4 rounded-xl border border-[#E5E8F0] bg-[#F8FAFC]/60">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-[#15192C]">Ananya Sharma</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-[#C2780E] font-bold">
+                    <Star className="w-3.5 h-3.5 fill-[#E7A23B] text-[#E7A23B]" /> 5.0
+                  </span>
+                </div>
+                <p className="text-[#64748B] mt-2 leading-relaxed">
+                  Very polite and delivered the organic groceries ahead of ETA.
+                </p>
+              </div>
+              <div className="p-4 rounded-xl border border-[#E5E8F0] bg-[#F8FAFC]/60">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-[#15192C]">Siddharth Joshi</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-[#C2780E] font-bold">
+                    <Star className="w-3.5 h-3.5 fill-[#E7A23B] text-[#E7A23B]" /> 4.8
+                  </span>
+                </div>
+                <p className="text-[#64748B] mt-2 leading-relaxed">
+                  Handled fragile package carefully and called on arrival.
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Edit Modal */}
+      <Modal
+        isOpen={editOpen}
+        onClose={() => setEditOpen(false)}
+        title="Edit Partner Details"
+        size="sm"
+      >
+        <form onSubmit={handleSaveEdit} className="space-y-3.5">
+          <div>
+            <label className="block text-xs font-semibold mb-1">Full Name</label>
+            <input
+              value={editForm.name}
+              onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+              className="w-full px-3 py-2 text-sm border border-[#E5E8F0] rounded-xl"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">Mobile Number</label>
+            <input
+              value={editForm.phone}
+              onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
+              className="w-full px-3 py-2 text-sm border border-[#E5E8F0] rounded-xl"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">Operating Zone</label>
+            <input
+              value={editForm.zone}
+              onChange={(e) => setEditForm({ ...editForm, zone: e.target.value })}
+              className="w-full px-3 py-2 text-sm border border-[#E5E8F0] rounded-xl"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">Vehicle Number</label>
+            <input
+              value={editForm.vehicleNumber}
+              onChange={(e) =>
+                setEditForm({ ...editForm, vehicleNumber: e.target.value })
+              }
+              className="w-full px-3 py-2 text-sm border border-[#E5E8F0] rounded-xl"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setEditOpen(false)}
+              className="px-4 py-2 text-xs font-semibold border border-[#E5E8F0] rounded-xl"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 text-xs font-semibold bg-[#38479F] text-white rounded-xl"
+            >
+              Save Changes
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmationDialog
+        isOpen={Boolean(confirmAction)}
+        onClose={() => setConfirmAction(null)}
+        title={confirmAction?.title}
+        message={confirmAction?.message}
+        variant={confirmAction?.variant}
+        confirmText={confirmAction?.confirmText}
+        onConfirm={() => confirmAction?.onConfirm()}
+      />
+    </AdminLayout>
+  );
+}
