@@ -1,6 +1,4 @@
 import React, { useState, useMemo } from 'react';
-import { Marker, Popup, Polyline, CircleMarker } from 'react-leaflet';
-import L from 'leaflet';
 import {
   MapPin,
   Navigation,
@@ -18,20 +16,6 @@ import StatCard from '../../components/StatCard';
 import StatusBadge from '../../components/StatusBadge';
 import { useApp } from '../../context/AppContext';
 import { formatNumber } from '../../utils/formatters';
-
-const partnerIcon = L.divIcon({
-  className: '',
-  html: `<div style="width:30px;height:30px;border-radius:9999px;background:#38479F;border:2.5px solid #fff;box-shadow:0 4px 12px rgba(56,71,159,0.38);display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:700;letter-spacing:0.03em;">DP</div>`,
-  iconSize: [30, 30],
-  iconAnchor: [15, 15],
-});
-
-const selectedPartnerIcon = L.divIcon({
-  className: '',
-  html: `<div style="width:36px;height:36px;border-radius:9999px;background:linear-gradient(135deg,#38479F,#F16E1C);border:3px solid #fff;box-shadow:0 0 0 4px rgba(56,71,159,0.22),0 6px 16px rgba(15,23,42,0.25);display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:800;letter-spacing:0.03em;">DP</div>`,
-  iconSize: [36, 36],
-  iconAnchor: [18, 18],
-});
 
 const FILTER_TABS = [
   'All Deliveries',
@@ -104,6 +88,78 @@ export default function LiveTrackingPage() {
   const mapCenter = selectedOrder
     ? selectedOrder.partnerCoords
     : [12.9716, 77.5946];
+
+  const mapMarkers = useMemo(() => {
+    const list = [];
+    filteredOrders.forEach((order) => {
+      const isSelected = selectedOrder?.id === order.id;
+      list.push({
+        id: `dp-${order.id}`,
+        position: order.partnerCoords,
+        type: isSelected ? 'selectedPartner' : 'partner',
+        title: `${order.id} • ${order.partnerName}`,
+        onClick: () => setSelectedOrderId(order.id),
+        popupHtml: `<div style="font-family:Poppins,sans-serif;font-size:12px;line-height:1.4;">
+          <div style="font-weight:700;color:#38479F;">#${order.id}</div>
+          <div style="font-weight:600;color:#15192C;">${order.partnerName}</div>
+          <div style="color:#64748B;">${order.status} • ETA ${order.eta}</div>
+        </div>`,
+      });
+
+      if (isSelected) {
+        list.push({
+          id: `pickup-${order.id}`,
+          position: order.pickupCoords,
+          type: 'pickup',
+          title: `Pickup: ${order.sellerName}`,
+          popupHtml: `<div style="font-family:Poppins,sans-serif;font-size:12px;line-height:1.4;">
+            <div style="font-weight:700;color:#F16E1C;">Pickup: ${order.sellerName}</div>
+            <div style="color:#475569;">${order.pickupAddress}</div>
+          </div>`,
+        });
+        list.push({
+          id: `drop-${order.id}`,
+          position: order.deliveryCoords,
+          type: 'drop',
+          title: `Drop: ${order.customerName}`,
+          popupHtml: `<div style="font-family:Poppins,sans-serif;font-size:12px;line-height:1.4;">
+            <div style="font-weight:700;color:#16A36A;">Drop: ${order.customerName}</div>
+            <div style="color:#475569;">${order.deliveryAddress}</div>
+          </div>`,
+        });
+      }
+    });
+    return list;
+  }, [filteredOrders, selectedOrder]);
+
+  const mapPolylines = useMemo(() => {
+    if (!selectedOrder) return [];
+    return [
+      {
+        positions: [
+          selectedOrder.pickupCoords,
+          selectedOrder.partnerCoords,
+          selectedOrder.deliveryCoords,
+        ],
+        color: '#38479F',
+        weight: 8,
+        opacity: 0.16,
+      },
+      {
+        positions: [selectedOrder.pickupCoords, selectedOrder.partnerCoords],
+        color: '#38479F',
+        weight: 3.5,
+        opacity: 0.9,
+      },
+      {
+        positions: [selectedOrder.partnerCoords, selectedOrder.deliveryCoords],
+        color: '#38479F',
+        weight: 3.5,
+        dashed: true,
+        opacity: 0.9,
+      },
+    ];
+  }, [selectedOrder]);
 
   return (
     <AdminLayout
@@ -217,93 +273,33 @@ export default function LiveTrackingPage() {
               </div>
             </div>
 
-            <MapView
-              center={mapCenter}
-              zoom={13}
-              className="h-[500px] w-full"
-            >
-              {filteredOrders.map((order) => {
-                const isSelected = selectedOrder?.id === order.id;
-                return (
-                  <React.Fragment key={order.id}>
-                    <Marker
-                      position={order.partnerCoords}
-                      icon={isSelected ? selectedPartnerIcon : partnerIcon}
-                      eventHandlers={{
-                        click: () => setSelectedOrderId(order.id),
-                      }}
-                    >
-                      <Popup>
-                        <div className="text-xs space-y-1">
-                          <p className="font-bold text-[#38479F]">{order.id}</p>
-                          <p className="font-semibold text-[#15192C]">
-                            {order.partnerName}
-                          </p>
-                          <p className="text-[#64748B]">
-                            {order.status} • ETA {order.eta}
-                          </p>
-                        </div>
-                      </Popup>
-                    </Marker>
+            <div className="relative">
+              <MapView
+                center={mapCenter}
+                zoom={13}
+                className="h-[500px] w-full"
+                markers={mapMarkers}
+                polylines={mapPolylines}
+              />
 
-                    {isSelected && (
-                      <>
-                        <CircleMarker
-                          center={order.pickupCoords}
-                          radius={8}
-                          pathOptions={{
-                            color: '#F16E1C',
-                            fillColor: '#F16E1C',
-                            fillOpacity: 0.9,
-                          }}
-                        >
-                          <Popup>
-                            <div className="text-xs">
-                              <p className="font-bold text-[#F16E1C]">
-                                Pickup: {order.sellerName}
-                              </p>
-                              <p>{order.pickupAddress}</p>
-                            </div>
-                          </Popup>
-                        </CircleMarker>
-
-                        <CircleMarker
-                          center={order.deliveryCoords}
-                          radius={8}
-                          pathOptions={{
-                            color: '#16A36A',
-                            fillColor: '#16A36A',
-                            fillOpacity: 0.9,
-                          }}
-                        >
-                          <Popup>
-                            <div className="text-xs">
-                              <p className="font-bold text-[#16A36A]">
-                                Drop: {order.customerName}
-                              </p>
-                              <p>{order.deliveryAddress}</p>
-                            </div>
-                          </Popup>
-                        </CircleMarker>
-
-                        <Polyline
-                          positions={[
-                            order.pickupCoords,
-                            order.partnerCoords,
-                            order.deliveryCoords,
-                          ]}
-                          pathOptions={{
-                            color: '#38479F',
-                            weight: 4,
-                            dashArray: '8 6',
-                          }}
-                        />
-                      </>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </MapView>
+              {/* Floating Active Route HUD Pill */}
+              {selectedOrder && (
+                <div className="pointer-events-none absolute bottom-3.5 left-3.5 z-[400] px-3.5 py-2 rounded-xl bg-white/95 backdrop-blur-md border border-[#EAECEF] shadow-[0_6px_18px_rgba(15,23,42,0.1)] flex items-center gap-2.5 text-xs">
+                  <span className="w-2 h-2 rounded-full bg-[#16A36A] animate-pulse" />
+                  <span className="font-bold text-[#38479F]">
+                    #{selectedOrder.id}
+                  </span>
+                  <span className="text-[#CBD5E1]">•</span>
+                  <span className="font-semibold text-[#15192C]">
+                    {selectedOrder.partnerName}
+                  </span>
+                  <span className="text-[#CBD5E1]">•</span>
+                  <span className="font-semibold text-[#F16E1C]">
+                    ETA {selectedOrder.eta}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Right Dispatch Panel */}
