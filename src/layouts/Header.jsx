@@ -58,80 +58,13 @@ export default function Header({ title, onOpenMobileMenu }) {
           <Menu className="w-5 h-5" />
         </button>
 
-        <h1 className="text-xl sm:text-2xl font-bold text-[#15192C] font-display tracking-tight truncate">
+        <h1 className="text-sm sm:text-xl font-bold text-[#15192C] font-display tracking-tight truncate">
           {title || 'Dashboard'}
         </h1>
       </div>
 
       {/* Right: Search, Support Icon, Bell Icon, Profile */}
       <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
-        <div className="relative hidden md:block w-56 lg:w-64">
-          <input
-            type="text"
-            value={globalSearch}
-            onChange={(e) => setGlobalSearch(e.target.value)}
-            placeholder="Search orders, partners..."
-            className="w-full pl-4 pr-9 py-2 text-xs bg-white border border-[#EAECEF] rounded-xl text-[#15192C] placeholder-[#94A3B8] focus:outline-none focus:border-[#38479F]/50 transition-all"
-          />
-          {globalSearch ? (
-            <button
-              type="button"
-              onClick={() => setGlobalSearch('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#15192C]"
-              aria-label="Clear search"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          ) : (
-            <Search className="w-3.5 h-3.5 text-[#64748B] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          )}
-        </div>
-        {/* Notifications */}
-        <div className="relative" ref={notifRef}>
-          <button
-            type="button"
-            onClick={() => setNotifOpen((o) => !o)}
-            className="relative w-9 h-9 rounded-full bg-white border border-[#EAECEF] hover:border-[#CBD5E1] text-[#525866] flex items-center justify-center transition-colors cursor-pointer"
-            aria-label="Notifications"
-          >
-            <Bell className="w-4 h-4" />
-            {unreadCount > 0 && (
-              <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-[#F16E1C]" />
-            )}
-          </button>
-
-          {notifOpen && (
-            <div className="absolute right-0 mt-2 w-80 bg-white border border-[#EAECEF] rounded-2xl shadow-xl overflow-hidden z-40">
-              <div className="px-4 py-3 border-b border-[#F1F3F7] flex items-center justify-between">
-                <span className="text-xs font-bold text-[#15192C]">
-                  Recent Alerts
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNotifOpen(false);
-                    navigate('/notifications');
-                  }}
-                  className="text-xs font-semibold text-[#38479F] hover:text-[#F16E1C]"
-                >
-                  View all
-                </button>
-              </div>
-              <div className="divide-y divide-[#F1F3F7] max-h-64 overflow-y-auto">
-                {notifications.slice(0, 3).map((n) => (
-                  <div key={n.id} className="px-4 py-3 hover:bg-[#F7F8FA]">
-                    <p className="text-xs font-semibold text-[#15192C]">
-                      {n.title}
-                    </p>
-                    <p className="text-[11px] text-[#64748B] mt-0.5 line-clamp-2">
-                      {n.description}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
 
         {/* Profile */}
         <div className="relative" ref={profileRef}>

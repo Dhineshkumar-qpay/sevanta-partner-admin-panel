@@ -195,85 +195,78 @@ export default function ServiceAreasPage() {
             />
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
             {filteredAreas.map((area) => {
               const isEnabled = area.status === 'Enabled';
               return (
                 <div
                   key={area.id}
-                  className="bg-white border border-[#EAECEF] rounded-2xl overflow-hidden hover:border-[#D5DAE5] transition-all duration-200 flex flex-col justify-between"
+                  className="bg-white border border-[#EAECEF] rounded-xl overflow-hidden hover:border-[#CBD5E1] hover:shadow-[0_4px_16px_rgba(15,23,42,0.05)] transition-all duration-200 flex flex-col justify-between"
                 >
-                  <div className="p-5 space-y-4">
-                    {/* Header */}
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-3 min-w-0">
+                  <div className="p-4 space-y-3">
+                    {/* Compact Header */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <div
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                          className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
                             isEnabled
                               ? 'bg-[#38479F]/[0.08] text-[#38479F]'
                               : 'bg-[#F4F6FA] text-[#94A3B8]'
                           }`}
                         >
-                          <MapPin className="w-5 h-5" />
+                          <MapPin className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[11px] font-semibold text-[#64748B]">
-                              {area.id}
-                            </span>
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#F4F6FA] text-[#525866]">
-                              {area.radiusKm} km radius
-                            </span>
-                          </div>
-                          <h3 className="text-sm font-bold text-[#15192C] font-display truncate mt-0.5">
+                          <h3 className="text-xs font-bold text-[#15192C] truncate">
                             {area.name}
                           </h3>
-                          <p className="text-xs text-[#64748B]">{area.city}</p>
+                          <p className="text-[11px] text-[#64748B] truncate">
+                            {area.city} • {area.radiusKm} km
+                          </p>
                         </div>
                       </div>
 
                       <StatusBadge status={area.status} showDot />
                     </div>
 
-                    {/* 3 Clean Metric Tiles */}
-                    <div className="grid grid-cols-3 gap-2.5 text-xs">
-                      <div className="p-3 rounded-xl bg-[#F8F9FB] border border-[#EAECEF]">
+                    {/* Compact 3-Column Metrics Strip */}
+                    <div className="grid grid-cols-3 divide-x divide-[#EAECEF] rounded-lg bg-[#F8F9FB] border border-[#EAECEF] py-2 px-1 text-center">
+                      <div>
                         <p className="text-[10px] font-medium text-[#64748B]">
-                          Delivery Fee
+                          Fee
                         </p>
-                        <p className="text-sm font-bold text-[#15192C] tabular-nums mt-1">
+                        <p className="text-xs font-bold text-[#15192C] tabular-nums mt-0.5">
                           {formatCurrency(area.deliveryCharge)}
                         </p>
                       </div>
-                      <div className="p-3 rounded-xl bg-[#F8F9FB] border border-[#EAECEF]">
+                      <div>
                         <p className="text-[10px] font-medium text-[#64748B]">
                           Min. Order
                         </p>
-                        <p className="text-sm font-bold text-[#15192C] tabular-nums mt-1">
+                        <p className="text-xs font-bold text-[#15192C] tabular-nums mt-0.5">
                           {formatCurrency(area.minOrderAmount)}
                         </p>
                       </div>
-                      <div className="p-3 rounded-xl bg-[#F8F9FB] border border-[#EAECEF]">
+                      <div>
                         <p className="text-[10px] font-medium text-[#64748B]">
                           Partners
                         </p>
-                        <p className="text-sm font-bold text-[#15192C] tabular-nums mt-1 inline-flex items-center gap-1">
-                          <Users className="w-3.5 h-3.5 text-[#38479F]" />
+                        <p className="text-xs font-bold text-[#38479F] tabular-nums mt-0.5">
                           {area.activePartners}
                         </p>
                       </div>
                     </div>
                   </div>
 
-                  {/* Card Action Footer */}
-                  <div className="px-5 py-3 bg-[#FAFBFD] border-t border-[#F1F3F7] flex items-center justify-between gap-2">
+                  {/* Compact Action Footer */}
+                  <div className="px-4 py-2.5 bg-[#FAFBFD] border-t border-[#F1F3F7] flex items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => openEdit(area)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#15192C] bg-white border border-[#EAECEF] hover:border-[#38479F]/40 hover:text-[#38479F] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#15192C] bg-white border border-[#EAECEF] hover:border-[#38479F]/40 hover:text-[#38479F] transition-colors cursor-pointer"
                     >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      Edit Zone
+                      <Edit3 className="w-3 h-3" />
+                      Edit
                     </button>
 
                     <button
@@ -286,13 +279,13 @@ export default function ServiceAreasPage() {
                           `${area.name} ${next.toLowerCase()}`
                         );
                       }}
-                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
                         isEnabled
                           ? 'text-[#D95E12] bg-[#F16E1C]/10 hover:bg-[#F16E1C]/18'
                           : 'text-[#16A36A] bg-emerald-50 hover:bg-emerald-100'
                       }`}
                     >
-                      <Power className="w-3.5 h-3.5" />
+                      <Power className="w-3 h-3" />
                       {isEnabled ? 'Disable' : 'Enable'}
                     </button>
                   </div>

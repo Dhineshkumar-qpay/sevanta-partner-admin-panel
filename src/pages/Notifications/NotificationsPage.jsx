@@ -8,6 +8,7 @@ import {
   Megaphone,
   Calendar,
   Tag,
+  Smartphone,
 } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import StatCard from '../../components/StatCard';
@@ -33,6 +34,33 @@ const AUDIENCES = [
   'Sellers',
 ];
 
+const QUICK_TEMPLATES = [
+  {
+    label: 'Rain Surge Bonus',
+    title: 'Heavy Rain Surge Bonus Active',
+    description:
+      'Earn an extra ₹25 per completed delivery across Bengaluru zones until 10:00 PM today.',
+    category: 'Partner Notifications',
+    audience: 'Online Partners',
+  },
+  {
+    label: 'Payout Released',
+    title: 'Weekly Settlement Credited',
+    description:
+      'Your weekly delivery payout has been processed and credited to your registered bank account.',
+    category: 'Payment Notifications',
+    audience: 'All Delivery Partners',
+  },
+  {
+    label: 'System Maintenance',
+    title: 'Scheduled App Maintenance',
+    description:
+      'Brief system update tonight from 02:00 AM to 02:20 AM. Active orders will not be affected.',
+    category: 'System Announcements',
+    audience: 'All Delivery Partners',
+  },
+];
+
 export default function NotificationsPage() {
   const { notifications, sendNotification } = useApp();
   const [search, setSearch] = useState('');
@@ -53,7 +81,8 @@ export default function NotificationsPage() {
         !q ||
         n.title.toLowerCase().includes(q) ||
         n.description.toLowerCase().includes(q) ||
-        n.category.toLowerCase().includes(q);
+        n.category.toLowerCase().includes(q) ||
+        n.audience.toLowerCase().includes(q);
       const matchesStatus = statusFilter === 'All' || n.status === statusFilter;
       return matchesSearch && matchesStatus;
     });
@@ -137,6 +166,33 @@ export default function NotificationsPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="p-5 space-y-4">
+              {/* Quick Templates */}
+              <div>
+                <p className="text-[11px] font-semibold text-[#64748B] mb-2">
+                  Quick Templates
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {QUICK_TEMPLATES.map((tpl) => (
+                    <button
+                      key={tpl.label}
+                      type="button"
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          title: tpl.title,
+                          description: tpl.description,
+                          category: tpl.category,
+                          audience: tpl.audience,
+                        }))
+                      }
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#F8F9FB] border border-[#EAECEF] text-[#525866] hover:border-[#38479F]/40 hover:text-[#38479F] transition-colors cursor-pointer"
+                    >
+                      + {tpl.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-[#15192C] mb-1.5">
                   Notification Title <span className="text-[#DC4C4C]">*</span>
@@ -151,11 +207,18 @@ export default function NotificationsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#15192C] mb-1.5">
-                  Message Description <span className="text-[#DC4C4C]">*</span>
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-[#15192C]">
+                    Message Description{' '}
+                    <span className="text-[#DC4C4C]">*</span>
+                  </label>
+                  <span className="text-[10px] text-[#94A3B8] tabular-nums">
+                    {form.description.length}/200
+                  </span>
+                </div>
                 <textarea
                   required
+                  maxLength={200}
                   rows={3}
                   value={form.description}
                   onChange={(e) =>
@@ -209,7 +272,7 @@ export default function NotificationsPage() {
                 <label className="block text-xs font-semibold text-[#15192C] mb-1.5">
                   Schedule Dispatch{' '}
                   <span className="font-normal text-[#94A3B8]">
-                    (Optional — leave blank to send immediately)
+                    (Optional — blank sends now)
                   </span>
                 </label>
                 <input
@@ -222,21 +285,23 @@ export default function NotificationsPage() {
                 />
               </div>
 
-              {/* Live Push Preview */}
-              {(form.title || form.description) && (
-                <div className="p-3.5 rounded-xl bg-[#F8F9FB] border border-[#EAECEF] space-y-1.5">
-                  <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
-                    <span>Live Preview</span>
-                    <span className="text-[#38479F]">{form.audience}</span>
-                  </div>
-                  <p className="text-xs font-bold text-[#15192C]">
-                    {form.title || 'Notification Title'}
-                  </p>
-                  <p className="text-[11px] text-[#64748B] leading-relaxed">
-                    {form.description || 'Message description will appear here...'}
-                  </p>
+              {/* Mobile Push Preview */}
+              <div className="p-3.5 rounded-xl bg-[#F8F9FB] border border-[#EAECEF] space-y-1.5">
+                <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                  <span className="inline-flex items-center gap-1">
+                    <Smartphone className="w-3 h-3 text-[#38479F]" />
+                    Push Preview
+                  </span>
+                  <span className="text-[#38479F]">{form.audience}</span>
                 </div>
-              )}
+                <p className="text-xs font-bold text-[#15192C]">
+                  {form.title || 'Notification title will appear here'}
+                </p>
+                <p className="text-[11px] text-[#64748B] leading-relaxed">
+                  {form.description ||
+                    'Your broadcast message preview will update as you type.'}
+                </p>
+              </div>
 
               <button
                 type="submit"
@@ -300,53 +365,71 @@ export default function NotificationsPage() {
                   No notifications match your search or status filter.
                 </div>
               ) : (
-                filteredNotifications.map((n) => (
-                  <div
-                    key={n.id}
-                    className="p-5 hover:bg-[#FAFBFD] transition-colors"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-xs font-extrabold text-[#38479F]">
-                            {n.id}
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#F8F9FB] border border-[#EAECEF] text-[#64748B]">
-                            <Tag className="w-3 h-3 text-[#94A3B8]" />
-                            {n.category}
-                          </span>
+                filteredNotifications.map((n) => {
+                  const isSent = n.status === 'Sent';
+                  return (
+                    <div
+                      key={n.id}
+                      className="p-5 hover:bg-[#FAFBFD] transition-colors flex items-start gap-3.5"
+                    >
+                      <div
+                        className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${isSent
+                          ? 'bg-emerald-50 text-[#16A36A]'
+                          : 'bg-amber-50 text-[#D97706]'
+                          }`}
+                      >
+                        {isSent ? (
+                          <CheckCircle2 className="w-4 h-4" />
+                        ) : (
+                          <Clock className="w-4 h-4" />
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="space-y-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-xs font-extrabold text-[#38479F]">
+                                {n.id}
+                              </span>
+                              <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#F8F9FB] border border-[#EAECEF] text-[#64748B]">
+                                <Tag className="w-3 h-3 text-[#94A3B8]" />
+                                {n.category}
+                              </span>
+                            </div>
+                            <h4 className="text-sm font-bold text-[#15192C]">
+                              {n.title}
+                            </h4>
+                          </div>
+                          <StatusBadge status={n.status} showDot />
                         </div>
-                        <h4 className="text-sm font-bold text-[#15192C]">
-                          {n.title}
-                        </h4>
-                      </div>
-                      <StatusBadge status={n.status} showDot />
-                    </div>
 
-                    <p className="text-xs text-[#64748B] mt-1.5 leading-relaxed">
-                      {n.description}
-                    </p>
+                        <p className="text-xs text-[#64748B] mt-1 leading-relaxed">
+                          {n.description}
+                        </p>
 
-                    <div className="mt-3 pt-3 border-t border-[#F1F3F7] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5 text-[#94A3B8]" />
-                        Audience:{' '}
-                        <strong className="text-[#15192C] font-semibold">
-                          {n.audience}
-                        </strong>
-                      </span>
-                      <div className="flex items-center gap-3">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-[#94A3B8]" />
-                          {n.sentAt}
-                        </span>
-                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-semibold tabular-nums">
-                          {formatNumber(n.deliveredCount)} delivered
-                        </span>
+                        <div className="mt-3 pt-2.5 border-t border-[#F1F3F7] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Users className="w-3.5 h-3.5 text-[#94A3B8]" />
+                            Audience:{' '}
+                            <strong className="text-[#15192C] font-semibold">
+                              {n.audience}
+                            </strong>
+                          </span>
+                          <div className="flex items-center gap-3">
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="w-3 h-3 text-[#94A3B8]" />
+                              {n.sentAt}
+                            </span>
+                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-semibold tabular-nums">
+                              {formatNumber(n.deliveredCount)} delivered
+                            </span>
+                          </div>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           </div>

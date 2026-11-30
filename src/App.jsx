@@ -17,7 +17,9 @@ import PartnersPage from './pages/DeliveryPartners/PartnersPage';
 import AddPartnerPage from './pages/DeliveryPartners/AddPartnerPage';
 import PartnerDetailsPage from './pages/DeliveryPartners/PartnerDetailsPage';
 import CustomersPage from './pages/Customers/CustomersPage';
+import CustomerDetailsPage from './pages/Customers/CustomerDetailsPage';
 import SellersPage from './pages/Sellers/SellersPage';
+import SellerDetailsPage from './pages/Sellers/SellerDetailsPage';
 import EarningsPage from './pages/Earnings/EarningsPage';
 import PayoutsPage from './pages/Payouts/PayoutsPage';
 import TransactionsPage from './pages/Transactions/TransactionsPage';
@@ -61,7 +63,9 @@ function AppRoutes() {
         <Route path="/partners/add" element={<AddPartnerPage />} />
         <Route path="/partners/:id" element={<PartnerDetailsPage />} />
         <Route path="/customers" element={<CustomersPage />} />
+        <Route path="/customers/:id" element={<CustomerDetailsPage />} />
         <Route path="/sellers" element={<SellersPage />} />
+        <Route path="/sellers/:id" element={<SellerDetailsPage />} />
         <Route path="/earnings" element={<EarningsPage />} />
         <Route path="/payouts" element={<PayoutsPage />} />
         <Route path="/transactions" element={<TransactionsPage />} />

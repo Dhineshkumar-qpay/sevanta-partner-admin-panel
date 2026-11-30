@@ -8,9 +8,13 @@ import {
   XCircle,
   Clock,
   MapPin,
+  Package,
+  Sparkles,
+  Bike,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AdminLayout from '../../layouts/AdminLayout';
+import StatCard from '../../components/StatCard';
 import SearchBar from '../../components/SearchBar';
 import FilterDropdown from '../../components/FilterDropdown';
 import DateRangeFilter from '../../components/DateRangeFilter';
@@ -19,7 +23,12 @@ import StatusBadge from '../../components/StatusBadge';
 import DetailDrawer from '../../components/DetailDrawer';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
 import { useApp } from '../../context/AppContext';
-import { formatCurrency, formatDate, exportToCSV } from '../../utils/formatters';
+import {
+  formatCurrency,
+  formatDate,
+  formatNumber,
+  exportToCSV,
+} from '../../utils/formatters';
 
 const ORDER_WORKFLOW = [
   'Order Placed',
@@ -41,9 +50,50 @@ const ALL_STATUSES = [
   'Return Initiated',
 ];
 
+const ORDER_TABS = [
+  'All Orders',
+  'New Orders',
+  'Active Orders',
+  'In Progress',
+  'Completed',
+  'Cancelled',
+];
+
+const matchesOrderTab = (order, tab) => {
+  if (tab === 'All Orders') return true;
+  if (tab === 'New Orders') return order.status === 'Order Placed';
+  if (tab === 'Active Orders')
+    return [
+      'Partner Assigned',
+      'Partner Accepted',
+      'Reached Pickup',
+      'Order Picked Up',
+      'Out for Delivery',
+      'Delayed',
+    ].includes(order.status);
+  if (tab === 'In Progress')
+    return [
+      'Partner Accepted',
+      'Reached Pickup',
+      'Order Picked Up',
+      'Out for Delivery',
+      'Delayed',
+    ].includes(order.status);
+  if (tab === 'Completed') return order.status === 'Delivered';
+  if (tab === 'Cancelled')
+    return [
+      'Cancelled',
+      'Failed Delivery',
+      'Partner Rejected',
+      'Return Initiated',
+    ].includes(order.status);
+  return true;
+};
+
 export default function OrdersPage() {
   const { orders, updateOrder, partners, globalSearch } = useApp();
   const [search, setSearch] = useState('');
+  const [activeTab, setActiveTab] = useState('All Orders');
   const [statusFilter, setStatusFilter] = useState('All');
   const [dateFilter, setDateFilter] = useState('30d');
   const [selectedOrderId, setSelectedOrderId] = useState(null);
@@ -52,9 +102,13 @@ export default function OrdersPage() {
 
   const selectedOrder = orders.find((o) => o.id === selectedOrderId) || null;
 
+  const countForTab = (tab) =>
+    orders.filter((o) => matchesOrderTab(o, tab)).length;
+
   const filteredOrders = useMemo(() => {
     const q = (search || globalSearch).trim().toLowerCase();
     return orders.filter((o) => {
+      const matchesTab = matchesOrderTab(o, activeTab);
       const matchesSearch =
         !q ||
         o.id.toLowerCase().includes(q) ||
@@ -62,9 +116,9 @@ export default function OrdersPage() {
         o.sellerName.toLowerCase().includes(q) ||
         o.partnerName.toLowerCase().includes(q);
       const matchesStatus = statusFilter === 'All' || o.status === statusFilter;
-      return matchesSearch && matchesStatus;
+      return matchesTab && matchesSearch && matchesStatus;
     });
-  }, [orders, search, globalSearch, statusFilter]);
+  }, [orders, search, globalSearch, activeTab, statusFilter]);
 
   const handleDownloadInvoice = (order) => {
     const invoiceText = [
@@ -212,6 +266,89 @@ export default function OrdersPage() {
       breadcrumbs={[{ label: 'Orders' }]}
     >
       <div className="space-y-4">
+        {/* Order Counts Summary Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-6 gap-3.5">
+          <StatCard
+            title="All Orders"
+            value={formatNumber(countForTab('All Orders'))}
+            comparison="total volume"
+            icon={Package}
+            highlighted
+            onClick={() => setActiveTab('All Orders')}
+          />
+          <StatCard
+            title="New Orders"
+            value={formatNumber(countForTab('New Orders'))}
+            comparison="awaiting pickup"
+            icon={Sparkles}
+            accentColor="blue"
+            onClick={() => setActiveTab('New Orders')}
+          />
+          <StatCard
+            title="Active Orders"
+            value={formatNumber(countForTab('Active Orders'))}
+            comparison="assigned & live"
+            icon={Bike}
+            accentColor="orange"
+            onClick={() => setActiveTab('Active Orders')}
+          />
+          <StatCard
+            title="In Progress"
+            value={formatNumber(countForTab('In Progress'))}
+            comparison="on the way"
+            icon={Clock}
+            accentColor="warning"
+            onClick={() => setActiveTab('In Progress')}
+          />
+          <StatCard
+            title="Completed"
+            value={formatNumber(countForTab('Completed'))}
+            comparison="delivered"
+            icon={CheckCircle2}
+            accentColor="success"
+            onClick={() => setActiveTab('Completed')}
+          />
+          <StatCard
+            title="Cancelled"
+            value={formatNumber(countForTab('Cancelled'))}
+            comparison="cancelled / failed"
+            icon={XCircle}
+            accentColor="danger"
+            onClick={() => setActiveTab('Cancelled')}
+          />
+        </div>
+
+        {/* Segmented Order Category Tabs (Live Tracking Style) */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white border border-[#EAECEF] rounded-2xl p-1.5 flex flex-wrap items-center gap-1">
+            {ORDER_TABS.map((tab) => {
+              const active = activeTab === tab;
+              const count = countForTab(tab);
+              return (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setActiveTab(tab)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${active
+                    ? 'bg-[#38479F] text-white shadow-[0_4px_12px_rgba(56,71,159,0.24)]'
+                    : 'text-[#64748B] hover:text-[#15192C] hover:bg-[#F8F9FB]'
+                    }`}
+                >
+                  <span>{tab}</span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${active
+                      ? 'bg-white/20 text-white'
+                      : 'bg-[#F1F3F9] text-[#64748B]'
+                      }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Filter Toolbar */}
         <div className="bg-white border border-[#E5E8F0] rounded-2xl p-4 shadow-[0_2px_6px_rgba(15,23,42,0.03),0_12px_28px_-8px_rgba(15,23,42,0.05)] flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 flex-1">
@@ -338,11 +475,10 @@ export default function OrdersPage() {
                   return (
                     <div key={step} className="flex items-center gap-3">
                       <div
-                        className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
-                          completed
-                            ? 'bg-[#16A36A] text-white'
-                            : 'bg-[#F1F2F7] text-[#777D91]'
-                        }`}
+                        className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${completed
+                          ? 'bg-[#16A36A] text-white'
+                          : 'bg-[#F1F2F7] text-[#777D91]'
+                          }`}
                       >
                         {completed ? (
                           <CheckCircle2 className="w-3.5 h-3.5" />
@@ -352,13 +488,12 @@ export default function OrdersPage() {
                       </div>
                       <div className="flex-1 flex items-center justify-between">
                         <span
-                          className={`text-xs ${
-                            isCurrent
-                              ? 'font-bold text-[#38479F]'
-                              : completed
+                          className={`text-xs ${isCurrent
+                            ? 'font-bold text-[#38479F]'
+                            : completed
                               ? 'font-medium text-[#20243A]'
                               : 'text-[#777D91]'
-                          }`}
+                            }`}
                         >
                           {step}
                         </span>
